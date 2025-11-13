@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whisper Dictation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            font-size: 1.2em;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #startBtn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        #startBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        #stopBtn {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            color: white;
+        }
+
+        #stopBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.4);
+        }
+
+        #clearBtn {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: white;
+        }
+
+        #clearBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
+        }
+
+        .status {
+            font-size: 1.1em;
+            color: #666;
+            margin-top: 15px;
+        }
+
+        .status.recording {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .status.processing {
+            color: #ff9800;
+            font-weight: bold;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+            margin-right: 8px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .output-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .output-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .output-box {
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 120px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .preview-section {
+            border-left: 4px solid #ff9800;
+        }
+
+        .final-section {
+            border-left: 4px solid #4CAF50;
+        }
+
+        .preview-section h2 {
+            color: #ff9800;
+        }
+
+        .final-section h2 {
+            color: #4CAF50;
+        }
+
+        .empty-state {
+            color: #999;
+            font-style: italic;
+        }
+
+        .info {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .info ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .info li {
+            margin-bottom: 5px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c62828;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Whisper Dictation</h1>
+
+        <div class="controls">
+            <div class="button-group">
+                <button id="startBtn">Start Recording</button>
+                <button id="stopBtn" disabled>Stop Recording</button>
+                <button id="clearBtn">Clear</button>
+            </div>
+            <div id="status" class="status">Ready to record</div>
+        </div>
+
+        <div id="errorBox" style="display: none;" class="error"></div>
+
+        <div class="output-section preview-section">
+            <h2>📝 Real-Time Preview</h2>
+            <div id="previewText" class="output-box">
+                <span class="empty-state">Start recording to see real-time preview...</span>
+            </div>
+        </div>
+
+        <div class="output-section final-section">
+            <h2>✅ Final Transcription</h2>
+            <div id="finalText" class="output-box">
+                <span class="empty-state">Stop recording to see final ground truth transcription...</span>
+            </div>
+        </div>
+
+        <div class="info">
+            <strong>How it works:</strong>
+            <ul>
+                <li><strong>Real-Time Preview:</strong> Shows transcription of the last 3 seconds as you speak</li>
+                <li><strong>Final Transcription:</strong> When you click Stop, the entire recording is processed with overlapping chunks for maximum accuracy</li>
+                <li><strong>Clear:</strong> Clears all text and resets the session</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let mediaRecorder = null;
+        let audioContext = null;
+        let isRecording = false;
+
+        // UI elements
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const statusDiv = document.getElementById('status');
+        const previewText = document.getElementById('previewText');
+        const finalText = document.getElementById('finalText');
+        const errorBox = document.getElementById('errorBox');
+
+        // Connect to WebSocket
+        function connectWebSocket() {
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateStatus('Ready to record');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.type === 'preview') {
+                    previewText.innerHTML = data.text || '<span class="empty-state">Listening...</span>';
+                    previewText.scrollTop = previewText.scrollHeight;
+                } else if (data.type === 'final') {
+                    finalText.innerHTML = data.text || '<span class="empty-state">No transcription</span>';
+                    finalText.scrollTop = finalText.scrollHeight;
+                    updateStatus('Final transcription complete');
+                } else if (data.type === 'error') {
+                    showError('Error: ' + data.message);
+                } else if (data.type === 'cleared') {
+                    updateStatus('Cleared');
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('Connection error. Please refresh the page.');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateStatus('Disconnected - refresh page to reconnect');
+            };
+        }
+
+        // Start recording
+        async function startRecording() {
+            try {
+                // Request microphone access
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    }
+                });
+
+                // Create audio context (use system default sample rate)
+                audioContext = new AudioContext();
+                const source = audioContext.createMediaStreamSource(stream);
+
+                // Create ScriptProcessor for raw audio data
+                const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                console.log(`AudioContext sample rate: ${audioContext.sampleRate}`);
+
+                processor.onaudioprocess = (e) => {
+                    if (!isRecording || ws.readyState !== WebSocket.OPEN) return;
+
+                    // Get audio data
+                    const inputData = e.inputBuffer.getChannelData(0);
+
+                    // Convert float32 to int16
+                    const int16Data = new Int16Array(inputData.length);
+                    for (let i = 0; i < inputData.length; i++) {
+                        const s = Math.max(-1, Math.min(1, inputData[i]));
+                        int16Data[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                    }
+
+                    // Send to server
+                    ws.send(int16Data.buffer);
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+
+                isRecording = true;
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                clearBtn.disabled = true;
+                updateStatus('<span class="status-indicator"></span>Recording...', 'recording');
+
+                // Clear preview text
+                previewText.innerHTML = '<span class="empty-state">Listening...</span>';
+
+            } catch (error) {
+                console.error('Error starting recording:', error);
+                showError('Could not access microphone: ' + error.message);
+            }
+        }
+
+        // Stop recording
+        function stopRecording() {
+            if (!isRecording) return;
+
+            isRecording = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            clearBtn.disabled = false;
+
+            updateStatus('Processing full recording...', 'processing');
+
+            // Send stop command
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'stop' }));
+            }
+
+            // Close audio context
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+        }
+
+        // Clear all
+        function clearAll() {
+            previewText.innerHTML = '<span class="empty-state">Start recording to see real-time preview...</span>';
+            finalText.innerHTML = '<span class="empty-state">Stop recording to see final ground truth transcription...</span>';
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'clear' }));
+            }
+
+            updateStatus('Ready to record');
+            hideError();
+        }
+
+        // Update status
+        function updateStatus(message, className = '') {
+            statusDiv.innerHTML = message;
+            statusDiv.className = 'status' + (className ? ' ' + className : '');
+        }
+
+        // Show error
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.style.display = 'block';
+        }
+
+        // Hide error
+        function hideError() {
+            errorBox.style.display = 'none';
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startRecording);
+        stopBtn.addEventListener('click', stopRecording);
+        clearBtn.addEventListener('click', clearAll);
+
+        // Initialize
+        connectWebSocket();
+    </script>
+</body>
+</html>

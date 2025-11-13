@@ -1,0 +1,13 @@
+# Whisper Dictation Requirements
+
+# Web server
+fastapi==0.121.1
+uvicorn[standard]==0.38.0
+
+# Whisper
+transformers==4.57.1
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# Audio processing
+numpy>=1.24.0
